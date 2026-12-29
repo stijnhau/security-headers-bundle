@@ -62,16 +62,19 @@ final class TestKernel extends Kernel
     {
         $container->extension('framework', ['secret' => 'test', 'test' => true, 'http_method_override' => false, 'router' => ['utf8' => true]]);
         $container->extension('twig', ['default_path' => __DIR__.'/templates', 'strict_variables' => true]);
+        $container->parameters()->set('env(SECURITY_CONTACT_EMAIL)', '');
         if ('custom' === $this->environment) {
             $container->extension('stijnhau_security_headers', [
                 'frameable' => true,
                 'sources' => ['style-src' => ['https://fonts.googleapis.com'], 'script-src' => ['https://www.google.com']],
+                'security_txt' => ['contacts' => ['%env(SECURITY_CONTACT_EMAIL)%', 'security@example.com'], 'languages' => ['en', 'nl']],
             ]);
         }
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void
     {
+        $routes->import('@StijnhauSecurityHeadersBundle/config/routes.php');
         foreach (['page', 'redirect', 'own'] as $name) {
             $routes->add($name, '/'.$name)->controller([$this, $name]);
         }
