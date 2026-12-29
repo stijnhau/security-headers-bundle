@@ -29,6 +29,9 @@ stijnhau_security_headers:
     sources:                # hosts to add, per directive
         style-src: ['https://fonts.googleapis.com']
         font-src: ['https://fonts.gstatic.com']
+    security_txt:           # see below
+        contacts: ['%env(SECURITY_CONTACT_EMAIL)%', '%env(PRIVACY_CONTACT_EMAIL)%']
+        languages: [en, nl, fr]
 ```
 
 With reCAPTCHA, add `https://www.google.com` to `script-src`, `frame-src` and `connect-src`, and `https://www.gstatic.com` to `script-src`.
@@ -53,6 +56,24 @@ A test finds what was forgotten:
 ```php
 self::assertSame([], TemplateChecker::problems(\dirname(__DIR__).'/templates'));
 ```
+
+## security.txt
+
+`/.well-known/security.txt` ([RFC 9116](https://www.rfc-editor.org/rfc/rfc9116)) tells security researchers where to report a vulnerability. Add the route:
+
+```yaml
+# config/routes/stijnhau_security_headers.yaml
+stijnhau_security_headers:
+    resource: '@StijnhauSecurityHeadersBundle/config/routes.php'
+```
+
+It must be reachable without signing in. If the app asks for a login everywhere, add this above that rule in `access_control`:
+
+```yaml
+- { path: ^/\.well-known/security\.txt$, roles: PUBLIC_ACCESS }
+```
+
+The first of `contacts` that works is used. Empty ones and placeholders (`.local`, `.localhost`, `.test`, `.example`, `.invalid`) are skipped, and with none left the page is a 404. `Expires` is always a year ahead, and `Canonical` is only there over HTTPS.
 
 ## Files the web server sends itself
 

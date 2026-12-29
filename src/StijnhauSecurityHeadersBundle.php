@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Stijnhau\SecurityHeadersBundle;
 
+use Stijnhau\SecurityHeadersBundle\Controller\SecurityTxtController;
 use Stijnhau\SecurityHeadersBundle\EventListener\SecurityHeadersListener;
 use Stijnhau\SecurityHeadersBundle\Twig\CspExtension;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
@@ -19,6 +20,9 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
  *     frameable: false        # may the app's own pages show each other in a frame?
  *     sources:                # hosts to add to the policy, per directive
  *         style-src: ['https://fonts.googleapis.com']
+ *     security_txt:           # /.well-known/security.txt, with the route from config/routes.php
+ *         contacts: ['%env(SECURITY_CONTACT_EMAIL)%']  # the first that works is used
+ *         languages: [en, nl]
  */
 final class StijnhauSecurityHeadersBundle extends AbstractBundle
 {
@@ -46,6 +50,13 @@ final class StijnhauSecurityHeadersBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->arrayNode('security_txt')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->arrayNode('contacts')->scalarPrototype()->end()->end()
+                        ->arrayNode('languages')->scalarPrototype()->end()->end()
+                    ->end()
+                ->end()
             ->end();
     }
 
@@ -65,6 +76,14 @@ final class StijnhauSecurityHeadersBundle extends AbstractBundle
         $services->set(SecurityHeadersListener::class)
             ->args([service(SecurityHeaders::class)])
             ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE]);
+
+        $services->set(SecurityTxt::class)
+            ->args([$config['security_txt']['contacts'], $config['security_txt']['languages']]);
+
+        $services->set(SecurityTxtController::class)
+            ->args([service(SecurityTxt::class), service('router')])
+            ->tag('controller.service_arguments')
+            ->public();
 
         $services->set(CspExtension::class)
             ->args([service(CspNonce::class)])
